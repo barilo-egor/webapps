@@ -876,3 +876,113 @@ body {
   .pt-table .col-phone,
   .pt-table .cell-phone { width: 64px; }
 }
+.pt-table .col-bonus,
+.pt-table .cell-bonus {
+  width: var(--col-bonus, 90px);
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .pt-table .col-bonus,
+  .pt-table .cell-bonus { width: 64px; }
+}
+
+.tabs {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  padding: 8px 2px 10px;
+  margin-bottom: -1px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--tg-hint);
+}
+
+.tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.messages-card {
+  background: var(--tg-section-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.messages-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px;
+  background: var(--tg-secondary-bg);
+}
+
+.messages-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.messages-title i { color: var(--accent); }
+
+.messages-hint {
+  font-size: 12px;
+  color: var(--tg-hint);
+}
+
+.msg-list { display: flex; flex-direction: column; }
+
+.msg-list > * { padding: 16px; }
+
+.msg-list > * + * { border-top: 1px solid var(--border); }
+
+.msg-list .msged-text {
+  height: 72px;
+  min-height: 72px;
+}
+
+.save-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 1000;
+  max-width: 90%;
+  padding: 11px 16px;
+  border-radius: 10px;
+  border-left: 3px solid var(--accent);
+  background: #2b3746;
+  color: #fff;
+  font-size: 14px;
+  box-shadow: var(--shadow-lg);
+}
+
+.toast.success { border-left-color: #10b981; }
+
+.toast.error { border-left-color: var(--danger); }
+
+@media (max-width: 520px) {
+  .section-body .table-wrapper { overflow-x: auto; }
+  .pt-table { min-width: 640px; }
+}
