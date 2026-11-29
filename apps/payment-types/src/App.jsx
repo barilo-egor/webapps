@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
+import MessagesTab from './MessagesTab.jsx';
 import './App.css';
 
 // =============================================================
@@ -10,17 +11,20 @@ import './App.css';
 // Контракт бэкенда:
 //   GET    /api/payment-types
 //          -> [{ pid, name, dealType, fiatCurrency, minSum,
-//               requisiteAdditionalText, isOn, requestPhone, discounts: [...],
+//               requisiteAdditionalText, isOn, requestPhone, firstDealBonusAmount,
+//               discounts: [...],
 //               requiredReceipt: { name, description, priority, requestMessage } }, ...]
 //          requestPhone — признак «Запрос телефона» (boolean): бот спросит у
 //          клиента номер телефона при выборе этого типа оплаты.
 //   POST   /api/payment-types
 //          <- { name, dealType, fiatCurrency, minSum,
-//              requisiteAdditionalText, isOn, requestPhone, requiredReceipt: 'NOT_REQUIRED' }
+//              requisiteAdditionalText, isOn, requestPhone, firstDealBonusAmount,
+//              requiredReceipt: 'NOT_REQUIRED' }
 //          -> созданный объект
 //   PUT    /api/payment-types
 //          <- { pid, name, dealType, fiatCurrency, minSum,
-//              requisiteAdditionalText, requestPhone, discounts: [...], requiredReceipt: 'PDF' }
+//              requisiteAdditionalText, requestPhone, firstDealBonusAmount, discounts: [...],
+//              requiredReceipt: 'PDF' }
 //          -> обновлённый объект
 //          (ранее было PATCH; бэк перевёл обновление на PUT)
 //   GET    /api/filters/required-receipt
@@ -82,6 +86,11 @@ const paymentTypesApi = realApi;
 // СПРАВОЧНИКИ
 // Валюты получаются с бэка через GET /api/constants/fiat — список объектов
 // [{name, displayName}]. В UI показывается displayName, на бэк шлётся name.
+const TABS = [
+  { id: 'types', title: 'Типы оплат' },
+  { id: 'messages', title: 'Сообщения' },
+];
+
 const DEAL_TYPES = [
   { value: 'BUY', label: 'Покупка', icon: 'fa-shopping-cart' },
   { value: 'SELL', label: 'Продажа', icon: 'fa-tag' },
@@ -119,6 +128,9 @@ function PaymentTypeFormModal({ initial, fiats, receipts, onClose, onSubmit, isS
   );
   // «Запрос телефона»: по умолчанию выключен (ТЗ), при редактировании — с бэка.
   const [requestPhone, setRequestPhone] = useState(Boolean(initial?.requestPhone));
+  const [firstDealBonus, setFirstDealBonus] = useState(
+      String(initial?.firstDealBonusAmount ?? 0)
+  );
   const [additionalText, setAdditionalText] = useState(
       initial?.requisiteAdditionalText || ''
   );
@@ -170,6 +182,7 @@ function PaymentTypeFormModal({ initial, fiats, receipts, onClose, onSubmit, isS
       // На бэк уходит строка-enum (NOT_REQUIRED | ANY | PDF).
       requiredReceipt,
       requestPhone,
+      firstDealBonusAmount: Number(firstDealBonus),
     };
 
     if (isEdit) {
@@ -329,6 +342,24 @@ function PaymentTypeFormModal({ initial, fiats, receipts, onClose, onSubmit, isS
                   <span className="switch-track" aria-hidden="true"></span>
                 </span>
               </label>
+            </div>
+
+            <div className="field">
+              <label htmlFor="pt-bonus">
+                <i className="fas fa-gift" aria-hidden="true"></i>
+                Бонус за первую сделку, ₽
+              </label>
+              <input
+                  id="pt-bonus"
+                  type="text"
+                  value={firstDealBonus}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (/^\d{0,9}$/.test(v)) setFirstDealBonus(v.replace(/^0+(?=\d)/, ''));
+                  }}
+                  placeholder="0"
+                  inputMode="numeric"
+              />
             </div>
 
             {/* Скидки */}
@@ -567,6 +598,7 @@ function TableSection({
                         <th>Минимальная сумма</th>
                         <th>Требуемый чек</th>
                         <th className="col-phone" title="Запрос телефона">Телефон</th>
+                        <th className="col-bonus" title="Бонус за первую сделку">Бонус</th>
                         <th aria-label="Удаление" className="col-action"></th>
                       </tr>
                       </thead>
@@ -606,6 +638,9 @@ function TableSection({
                                     <i className="fas fa-check" aria-label="Запрос телефона включён"></i>
                                   </span>
                               )}
+                            </td>
+                            <td className="cell-bonus">
+                              {it.firstDealBonusAmount > 0 && `${formatNumber(it.firstDealBonusAmount)} ₽`}
                             </td>
                             <td className="cell-action">
                               <button
@@ -668,6 +703,16 @@ export default function App() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [openSections, setOpenSections] = useState({ BUY: false, SELL: false });
+
+  const [tab, setTab] = useState('types');
+  const [toast, setToast] = useState(null);
+  const toastTimer = useRef(null);
+
+  const showToast = useCallback((message, type = 'info') => {
+    setToast({ message, type });
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2600);
+  }, []);
 
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
@@ -801,25 +846,44 @@ export default function App() {
               <i className="fas fa-credit-card" aria-hidden="true"></i>
               Управление типами оплат
             </h1>
-            <button
-                type="button"
-                className="btn btn-primary btn-create"
-                onClick={() => setEditing('new')}
-            >
-              <i className="fas fa-plus-circle" aria-hidden="true"></i>
-              Создать
-            </button>
+            {tab === 'types' && (
+                <button
+                    type="button"
+                    className="btn btn-primary btn-create"
+                    onClick={() => setEditing('new')}
+                >
+                  <i className="fas fa-plus-circle" aria-hidden="true"></i>
+                  Создать
+                </button>
+            )}
           </header>
 
+          <div className="tabs" role="tablist">
+            {TABS.map((t) => (
+                <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === t.id}
+                    className={`tab${tab === t.id ? ' active' : ''}`}
+                    onClick={() => setTab(t.id)}
+                >
+                  {t.title}
+                </button>
+            ))}
+          </div>
+
           <main className="content">
-            {loading && (
+            {tab === 'messages' && <MessagesTab showToast={showToast} />}
+
+            {tab === 'types' && loading && (
                 <div className="state state-loading">
                   <i className="fas fa-spinner fa-spin" aria-hidden="true"></i>
                   <span>Загрузка...</span>
                 </div>
             )}
 
-            {!loading && error && (
+            {tab === 'types' && !loading && error && (
                 <div className="state state-error">
                   <i className="fas fa-triangle-exclamation" aria-hidden="true"></i>
                   <span>{error}</span>
@@ -830,7 +894,7 @@ export default function App() {
                 </div>
             )}
 
-            {!loading && !error && (
+            {tab === 'types' && !loading && !error && (
                 <>
                   {/* Сначала "Покупка", затем "Продажа" — как требует ТЗ */}
                   <TableSection
@@ -861,6 +925,8 @@ export default function App() {
             )}
           </main>
         </div>
+
+        {toast && <div className={`toast ${toast.type}`}>{toast.message}</div>}
 
         {editing && (
             <PaymentTypeFormModal
