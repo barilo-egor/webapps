@@ -41,7 +41,9 @@
     "dev:deals-export": "npm run dev -w @webapps/deals-export",
     "build:deals-export": "npm run build -w @webapps/deals-export",
     "dev:audits": "npm run dev -w @webapps/audits",
-    "build:audits": "npm run build -w @webapps/audits"
+    "build:audits": "npm run build -w @webapps/audits",
+    "dev:mailing": "npm run dev -w @webapps/mailing",
+    "build:mailing": "npm run build -w @webapps/mailing"
   },
 
   "devDependencies": {
