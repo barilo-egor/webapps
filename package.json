@@ -18,8 +18,6 @@
     "build:variables": "npm run build -w @webapps/variables",
     "dev:merchant-histories": "npm run dev -w @webapps/merchant-histories",
     "build:merchant-histories": "npm run build -w @webapps/merchant-histories",
-    "dev:withdrawal-history": "npm run dev -w @webapps/withdrawal-history",
-    "build:withdrawal-history": "npm run build -w @webapps/withdrawal-history",
     "dev:users": "npm run dev -w @webapps/users",
     "build:users": "npm run build -w @webapps/users",
     "dev:ad-links": "npm run dev -w @webapps/ad-links",
@@ -43,7 +41,9 @@
     "dev:audits": "npm run dev -w @webapps/audits",
     "build:audits": "npm run build -w @webapps/audits",
     "dev:mailing": "npm run dev -w @webapps/mailing",
-    "build:mailing": "npm run build -w @webapps/mailing"
+    "build:mailing": "npm run build -w @webapps/mailing",
+    "dev:auto-withdrawal": "npm run dev -w @webapps/auto-withdrawal",
+    "build:auto-withdrawal": "npm run build -w @webapps/auto-withdrawal"
   },
 
   "devDependencies": {
