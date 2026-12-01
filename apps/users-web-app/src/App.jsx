@@ -306,6 +306,19 @@ export default function App() {
     })();
     reloadTemplates();
     loadUsers(applied, 0);
+    const targetChatId = new URLSearchParams(window.location.search).get('chatId');
+    if (targetChatId) {
+      (async () => {
+        try {
+          const { items } = await api.searchUsers({ ...applied, chatId: targetChatId }, 0, null);
+          const found = items.find((u) => String(u.chatId) === targetChatId);
+          if (found) setProfile(found);
+          else showToast('Пользователь не найден', 'error');
+        } catch (e) {
+          showToast('Не удалось открыть профиль: ' + (e.message || 'ошибка'), 'error');
+        }
+      })();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

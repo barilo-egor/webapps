@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import MessagesTab from './MessagesTab.jsx';
+import CategoriesTab from './CategoriesTab.jsx';
 import './App.css';
 
 // =============================================================
@@ -88,6 +89,7 @@ const paymentTypesApi = realApi;
 // [{name, displayName}]. В UI показывается displayName, на бэк шлётся name.
 const TABS = [
   { id: 'types', title: 'Типы оплат' },
+  { id: 'categories', title: 'Категории' },
   { id: 'messages', title: 'Сообщения' },
 ];
 
@@ -875,6 +877,8 @@ export default function App() {
 
           <main className="content">
             {tab === 'messages' && <MessagesTab showToast={showToast} />}
+
+            {tab === 'categories' && <CategoriesTab />}
 
             {tab === 'types' && loading && (
                 <div className="state state-loading">

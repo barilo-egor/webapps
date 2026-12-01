@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import './App.css';
+import './history.css';
 
 // =============================================================
 // API КЛИЕНТ
@@ -359,7 +359,7 @@ function Pagination({ page, total, hasNext, onPage, busy }) {
 // =============================================================
 // ГЛАВНЫЙ КОМПОНЕНТ
 // =============================================================
-export default function App() {
+export default function MerchantHistory() {
     const [rows, setRows] = useState([]);
     const [merchants, setMerchants] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -522,7 +522,7 @@ export default function App() {
     }, [fetchPage]);
 
     return (
-        <div className="app">
+        <div className="hist-root">
             <div className="container">
                 <header className="page-header">
                     <h1><i className="fas fa-history" aria-hidden="true"></i>История мерчантов</h1>
