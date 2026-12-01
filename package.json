@@ -43,7 +43,9 @@
     "dev:mailing": "npm run dev -w @webapps/mailing",
     "build:mailing": "npm run build -w @webapps/mailing",
     "dev:auto-withdrawal": "npm run dev -w @webapps/auto-withdrawal",
-    "build:auto-withdrawal": "npm run build -w @webapps/auto-withdrawal"
+    "build:auto-withdrawal": "npm run build -w @webapps/auto-withdrawal",
+    "dev:groups": "npm run dev -w @webapps/groups",
+    "build:groups": "npm run build -w @webapps/groups"
   },
 
   "devDependencies": {
