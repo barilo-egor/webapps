@@ -986,3 +986,110 @@ body {
   .section-body .table-wrapper { overflow-x: auto; }
   .pt-table { min-width: 640px; }
 }
+
+
+.cat-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.cat-tab .table-wrapper {
+  background: var(--tg-section-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+    overflow-x: auto;
+}
+
+.cat-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  }
+
+.cat-table thead th {
+  text-align: left;
+  padding: 12px 14px;
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--tg-hint);
+  background: var(--tg-secondary-bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.cat-table .col-cat-name {
+  }
+
+.cat-table .col-type {
+  text-align: center;
+}
+
+.cat-table .col-action,
+.cat-table .cell-action {
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  text-align: center;
+  padding-left: 4px;
+  padding-right: 8px;
+}
+
+.cat-table tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background 0.12s ease;
+}
+
+.cat-table tbody tr:last-child { border-bottom: none; }
+.cat-table tbody tr:hover { background: var(--row-hover); }
+
+.cat-table td {
+  padding: 12px 14px;
+  vertical-align: middle;
+}
+
+.cell-cat-name {
+  font-weight: 600;
+  color: var(--tg-text);
+}
+
+.cell-checkbox {
+  text-align: center;
+}
+
+.cell-checkbox input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.cat-tab .btn-delete {
+  background: transparent;
+  border: none;
+  color: var(--danger);
+  font-size: 20px;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, transform 0.1s ease;
+  line-height: 1;
+}
+
+.cat-tab .btn-delete:hover {
+  background: var(--danger-bg);
+  color: var(--danger-hover);
+}
+
+.cat-tab .btn-delete:active { transform: scale(0.9); }
+
+.cat-tab .btn-delete:focus-visible {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}

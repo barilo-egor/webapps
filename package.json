@@ -12,8 +12,6 @@
     "build:contacts": "npm run build -w @webapps/contacts",
     "build:payment-types": "npm run build -w @webapps/payment-types",
     "build:all": "npm run build:contacts && npm run build:payment-types",
-    "dev:payment-type-categories": "npm run dev -w @webapps/payment-type-categories",
-    "build:payment-type-categories": "npm run build -w @webapps/payment-type-categories",
     "dev:variables": "npm run dev -w @webapps/variables",
     "build:variables": "npm run build -w @webapps/variables",
     "dev:merchant-histories": "npm run dev -w @webapps/merchant-histories",
