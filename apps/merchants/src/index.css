@@ -364,3 +364,18 @@ table.matrix thead th { white-space: normal; min-width: 72px; vertical-align: bo
 @media (prefers-reduced-motion: reduce) {
   .toast { animation: none; }
 }
+.shell { --tabs-h: 48px; display: flex; flex-direction: column; min-height: 100vh; }
+.shell-tabs {
+  display: flex; gap: 6px; height: var(--tabs-h); padding: 8px 16px 0;
+  border-bottom: 1px solid var(--tg-border);
+  position: sticky; top: 0; z-index: 5; background: var(--tg-bg);
+}
+.shell-tab {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 0 14px; border: none; background: transparent; cursor: pointer;
+  color: var(--tg-hint); font: inherit; font-weight: 700;
+  border-bottom: 2px solid transparent;
+}
+.shell-tab.active { color: var(--tg-text); border-bottom-color: var(--tg-button); }
+.shell-body[hidden] { display: none; }
+.shell-body { flex: 1; display: flex; flex-direction: column; }
