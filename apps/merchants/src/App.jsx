@@ -250,6 +250,7 @@ function MerchantCard({ row, onClose, showToast }) {
           paymentTypes: (Array.isArray(pm?.paymentTypes) ? pm.paymentTypes : [])
               .map((p) => ({ ...p, methods: Array.isArray(p.methods) ? p.methods : [] })),
           groups: (Array.isArray(groups) ? groups : []).map((g) => ({ ...g, selected: !!g.selected })),
+          hadGroup: (Array.isArray(groups) ? groups : []).some((g) => g.selected),
         });
       } catch (e) {
         if (alive) setLoadError(e.message || 'Не удалось загрузить настройки мерчанта');
@@ -303,7 +304,7 @@ function MerchantCard({ row, onClose, showToast }) {
             })),
           })),
           paymentTypes: data.paymentTypes.map((p) => ({ pid: p.pid, name: p.name, methods: p.methods })),
-          groupChatId: group ? group.chatId : null,
+          groupChatId: group ? group.chatId : data.hadGroup ? 0 : null,
         },
       });
       showToast('Изменения сохранены', 'success');
