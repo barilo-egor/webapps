@@ -414,7 +414,7 @@ function ProfileBody({ initialUser, roles, currentRole, templates, onClose, onUp
               <span className="v">{loadingRef ? '…' : `${fmtNum(ref?.totalRubAmount)} RUB · ${fmtNum(ref?.totalBynAmount)} BYN · ${fmtNum(ref?.totalKztAmount)} KZT`}</span>
             </div>
             <div className="prow"><span className="k">Последняя активность</span><span className="v">{user.lastActivityDate || '—'}</span></div>
-            <div className="prow"><span className="k">Выигрышей в лотерею</span><span className="v">{fmtNum(user.lotteryCount)}</span></div>
+            <div className="prow"><span className="k">Выигрышей в кейсы</span><span className="v">{fmtNum(user.lotteryCount)}</span></div>
 
             <div className="prow" style={{ borderBottom: 'none' }}>
               <span className="k">Реферальный баланс</span>
