@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api.js';
-import { countPlaceholders, validateText } from './placeholders.js';
+import { countPlaceholders, hasSequentialPlaceholders, validateText } from './placeholders.js';
 import { ConfirmModal } from './ui.jsx';
 
 const FORMATS = ['.jpg', '.jpeg', '.png', '.gif', '.mp4'];
@@ -18,6 +18,7 @@ export default function MessageView({ code, onNotify, onSaved, onDirtyChange }) 
   const [fileBusy, setFileBusy] = useState(false);
   const [fileError, setFileError] = useState('');
   const inputRef = useRef(null);
+  const editorRef = useRef(null);
 
   const apply = useCallback((result) => {
     setDetails(result);
@@ -95,6 +96,19 @@ export default function MessageView({ code, onNotify, onSaved, onDirtyChange }) 
   }, [details, draft]);
 
   const used = useMemo(() => countPlaceholders(draft), [draft]);
+  const sequential = useMemo(() => hasSequentialPlaceholders(draft), [draft]);
+
+  const insertPlaceholder = (token) => {
+    const element = editorRef.current;
+    const start = element ? element.selectionStart : draft.length;
+    const end = element ? element.selectionEnd : draft.length;
+    setDraft(`${draft.slice(0, start)}${token}${draft.slice(end)}`);
+    window.requestAnimationFrame(() => {
+      if (!element) return;
+      element.focus();
+      element.setSelectionRange(start + token.length, start + token.length);
+    });
+  };
 
   const save = async () => {
     setBusy(true);
@@ -201,6 +215,7 @@ export default function MessageView({ code, onNotify, onSaved, onDirtyChange }) 
           <div className="block">
             <div className="block-title">Текст бота</div>
             <textarea
+              ref={editorRef}
               className={`editor${error ? ' invalid' : ''}`}
               value={draft}
               rows={8}
@@ -238,13 +253,22 @@ export default function MessageView({ code, onNotify, onSaved, onDirtyChange }) 
             ) : (
               <>
                 <p className="hint">
-                  В тексте {used} из {details.placeholders.length}. Подстановки пишутся как %s по порядку. Использовать
-                  можно не все, но больше, чем есть в списке, нельзя.
+                  В тексте {used} из {details.placeholders.length}. Подстановки с номером (%1$s, %2$s) можно ставить в
+                  любом порядке и повторять. Нажмите на подстановку, чтобы вставить её в текст в место курсора.
+                  Подстановки без номера (%s) подставляются строго по порядку, а смешивать их с номерными нельзя.
                 </p>
                 <ol className="placeholders">
                   {details.placeholders.map((text, index) => (
                     <li key={index}>
-                      <span className="mono ph-index">{index + 1}</span>
+                      <button
+                        type="button"
+                        className="ph-chip mono"
+                        onClick={() => insertPlaceholder(`%${index + 1}$s`)}
+                        disabled={busy || sequential}
+                        title={sequential ? 'В тексте есть подстановки без номера: впишите их с номерами или возьмите текст по умолчанию' : 'Вставить в текст'}
+                      >
+                        {`%${index + 1}$s`}
+                      </button>
                       <span>{text}</span>
                     </li>
                   ))}

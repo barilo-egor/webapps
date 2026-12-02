@@ -376,12 +376,23 @@ body {
   gap: 10px;
 }
 
-.bm .ph-index {
-  min-width: 26px;
-  padding: 1px 0;
+.bm .ph-chip {
+  min-width: 52px;
+  padding: 2px 8px;
   border-radius: 6px;
+  border: 1px solid var(--tg-border);
   background: var(--tg-row-hover);
-  text-align: center;
+  color: var(--tg-text);
+  cursor: pointer;
+}
+
+.bm .ph-chip:hover:not(:disabled) {
+  border-color: var(--tg-button);
+}
+
+.bm .ph-chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .toast {
