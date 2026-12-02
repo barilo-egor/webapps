@@ -43,7 +43,9 @@
     "dev:groups": "npm run dev -w @webapps/groups",
     "build:groups": "npm run build -w @webapps/groups",
     "dev:bot-messages": "npm run dev -w @webapps/bot-messages",
-    "build:bot-messages": "npm run build -w @webapps/bot-messages"
+    "build:bot-messages": "npm run build -w @webapps/bot-messages",
+    "dev:pool": "npm run dev -w @webapps/pool",
+    "build:pool": "npm run build -w @webapps/pool"
   },
 
   "devDependencies": {
