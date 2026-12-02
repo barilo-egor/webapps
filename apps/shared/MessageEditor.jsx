@@ -17,16 +17,13 @@ import { request } from './request.js';
        onChange={(v) => set('BONUS_PROGRESS_TEXT', v)} />
 
    API (/api/message_image):
-     GET    /                      -> {success, data:[{name, description}]}  справочник
-     GET    /text/{КОД}            -> {success, data:"текст"}
-     GET    /format/{КОД}          -> {success, data:".mp4"} либо data:null
-     GET    /image|animation|graphics|video/{КОД}  -> сам файл байтами
+     GET    /                      -> [{name, description, section, sectionName, custom}]  справочник
+     GET    /{КОД}                 -> {name, description, section, sectionName, defaultText,
+                                       text, custom, format, placeholders}
+     GET    /{КОД}/file            -> сам файл байтами, тип по расширению
      PATCH  /{КОД}                 <- {text:"..."}   обновление текста (ответ 204)
-     POST   /image/{КОД}           <- multipart, поле file
-     DELETE /image/{КОД}                            удаление файла
-
-   Загрузка и удаление файла идут через /image/ для ЛЮБОГО формата —
-   проверено вживую на mp4. Читается файл по адресу, зависящему от формата.
+     POST   /{КОД}/file            <- multipart, поле file
+     DELETE /{КОД}/file                              удаление файла
    ============================================================ */
 
 const API = '/api/message_image';
@@ -40,24 +37,7 @@ const ALLOWED = ['.jpg', '.jpeg', '.png', '.gif', '.mp4'];
    HTML-страницу ошибки от nginx. */
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
-// Формат файла -> часть адреса, по которой он отдаётся.
-const PATH_BY_FORMAT = {
-  '.jpg': 'image', '.jpeg': 'image', '.png': 'graphics', '.gif': 'animation', '.mp4': 'video',
-};
-
 const isVideo = (fmt) => fmt === '.mp4';
-
-/* Справочник сообщений грузим один раз на всё приложение:
-   компонентов на странице может быть много, а список общий. */
-let dictPromise = null;
-function loadDictionary() {
-  if (!dictPromise) {
-    dictPromise = request(API)
-        .then((r) => (Array.isArray(r?.data) ? r.data : []))
-        .catch(() => []); // без справочника просто покажем код
-  }
-  return dictPromise;
-}
 
 export default function MessageEditor({
                                         code,
@@ -91,30 +71,38 @@ export default function MessageEditor({
 
   useEffect(() => { injectStyles(); }, []);
 
-  // Название из справочника
-  useEffect(() => {
-    let alive = true;
-    loadDictionary().then((list) => {
-      if (!alive) return;
-      const found = list.find((m) => m.name === code);
-      if (found?.description) setDictTitle(found.description);
-    });
-    return () => { alive = false; };
+  // Скачивает файл сообщения и показывает его через blob-ссылку.
+  const showFile = useCallback(async (fmt) => {
+    // Старую blob-ссылку освобождаем, иначе память течёт при переключениях.
+    setFileUrl((prev) => { if (prev) URL.revokeObjectURL(prev); return null; });
+    setFormat(fmt || null);
+    if (!fmt) return;
+    try {
+      // Файл нельзя подставить прямо в src: браузер не отправит заголовки
+      // авторизации. Поэтому скачиваем и показываем через blob-ссылку.
+      const res = await request(`${API}/${encodeURIComponent(code)}/file`, { raw: true });
+      const blob = await res.blob();
+      setFileUrl(URL.createObjectURL(blob));
+    } catch {
+      setFormat(null);
+    }
   }, [code]);
 
-  // Текст сообщения
+  // Название, текст и формат файла приходят одним запросом
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    request(`${API}/text/${encodeURIComponent(code)}`)
+    request(`${API}/${encodeURIComponent(code)}`)
         .then((r) => {
           if (!alive) return;
-          const v = r?.data ?? '';
+          if (r?.description) setDictTitle(r.description);
+          const v = r?.text ?? '';
           setText(v);
           setInitial(v);
           setMissing(false);
           onLoaded?.(v);
           if (controlled) onChange(v);
+          if (withFile) showFile(r?.format);
         })
         .catch(() => {
           if (!alive) return;
@@ -128,29 +116,16 @@ export default function MessageEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
 
-  // Формат файла и сам файл
+  // Формат файла после загрузки или удаления файла
   const loadFile = useCallback(async () => {
     if (!withFile) return;
-    // Старую blob-ссылку освобождаем, иначе память течёт при переключениях.
-    setFileUrl((prev) => { if (prev) URL.revokeObjectURL(prev); return null; });
     try {
-      const r = await request(`${API}/format/${encodeURIComponent(code)}`);
-      const fmt = r?.data || null;
-      setFormat(fmt);
-      if (!fmt) return;
-
-      const path = PATH_BY_FORMAT[fmt.toLowerCase()] || 'image';
-      // Файл нельзя подставить прямо в src: браузер не отправит заголовки
-      // авторизации. Поэтому скачиваем и показываем через blob-ссылку.
-      const res = await request(`${API}/${path}/${encodeURIComponent(code)}`, { raw: true });
-      const blob = await res.blob();
-      setFileUrl(URL.createObjectURL(blob));
+      const r = await request(`${API}/${encodeURIComponent(code)}`);
+      await showFile(r?.format);
     } catch {
       setFormat(null);
     }
-  }, [code, withFile]);
-
-  useEffect(() => { loadFile(); }, [loadFile]);
+  }, [code, withFile, showFile]);
 
   // Освобождаем ссылку при уходе со страницы
   useEffect(() => () => { if (fileUrl) URL.revokeObjectURL(fileUrl); }, [fileUrl]);
@@ -167,8 +142,6 @@ export default function MessageEditor({
     if (!dirty) { notify('Изменений нет', 'info'); return; }
     setSaving(true);
     try {
-      // Текст обновляется по /{КОД}, без /image/: адрес /image/{КОД} из
-      // коллекции для PATCH в rce не существует (проверено вживую, 204).
       await request(`${API}/${encodeURIComponent(code)}`, {
         method: 'PATCH',
         body: { text: current },
@@ -205,7 +178,7 @@ export default function MessageEditor({
     try {
       const fd = new FormData();
       fd.append('file', file);
-      await request(`${API}/image/${encodeURIComponent(code)}`, { method: 'POST', body: fd });
+      await request(`${API}/${encodeURIComponent(code)}/file`, { method: 'POST', body: fd });
       await loadFile();
       // «Сохранено», а не «обновлён»: файл уже на сервере, нажимать
       // «Сохранить» внизу не нужно (кнопка сохраняет только текст).
@@ -220,7 +193,7 @@ export default function MessageEditor({
   const removeFile = async () => {
     setFileBusy(true);
     try {
-      await request(`${API}/image/${encodeURIComponent(code)}`, { method: 'DELETE' });
+      await request(`${API}/${encodeURIComponent(code)}/file`, { method: 'DELETE' });
       await loadFile();
       notify('Файл удалён', 'success');
     } catch (err) {
