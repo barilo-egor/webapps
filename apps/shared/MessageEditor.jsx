@@ -17,9 +17,9 @@ import { request } from './request.js';
        onChange={(v) => set('BONUS_PROGRESS_TEXT', v)} />
 
    API (/api/message_image):
-     GET    /                      -> [{name, description}]  справочник
-     GET    /text/{КОД}            -> {text:"текст"}
-     GET    /format/{КОД}          -> {format:".mp4"} либо {format:null}
+     GET    /                      -> [{name, description, section, sectionName, custom}]  справочник
+     GET    /{КОД}                 -> {name, description, section, sectionName, defaultText,
+                                       text, custom, format, placeholders}
      GET    /image|animation|graphics|video/{КОД}  -> сам файл байтами
      PATCH  /{КОД}                 <- {text:"..."}   обновление текста (ответ 204)
      POST   /image/{КОД}           <- multipart, поле file
@@ -46,18 +46,6 @@ const PATH_BY_FORMAT = {
 };
 
 const isVideo = (fmt) => fmt === '.mp4';
-
-/* Справочник сообщений грузим один раз на всё приложение:
-   компонентов на странице может быть много, а список общий. */
-let dictPromise = null;
-function loadDictionary() {
-  if (!dictPromise) {
-    dictPromise = request(API)
-        .then((r) => (Array.isArray(r) ? r : []))
-        .catch(() => []); // без справочника просто покажем код
-  }
-  return dictPromise;
-}
 
 export default function MessageEditor({
                                         code,
@@ -91,30 +79,39 @@ export default function MessageEditor({
 
   useEffect(() => { injectStyles(); }, []);
 
-  // Название из справочника
-  useEffect(() => {
-    let alive = true;
-    loadDictionary().then((list) => {
-      if (!alive) return;
-      const found = list.find((m) => m.name === code);
-      if (found?.description) setDictTitle(found.description);
-    });
-    return () => { alive = false; };
+  // Скачивает файл сообщения и показывает его через blob-ссылку.
+  const showFile = useCallback(async (fmt) => {
+    // Старую blob-ссылку освобождаем, иначе память течёт при переключениях.
+    setFileUrl((prev) => { if (prev) URL.revokeObjectURL(prev); return null; });
+    setFormat(fmt || null);
+    if (!fmt) return;
+    try {
+      const path = PATH_BY_FORMAT[fmt.toLowerCase()] || 'image';
+      // Файл нельзя подставить прямо в src: браузер не отправит заголовки
+      // авторизации. Поэтому скачиваем и показываем через blob-ссылку.
+      const res = await request(`${API}/${path}/${encodeURIComponent(code)}`, { raw: true });
+      const blob = await res.blob();
+      setFileUrl(URL.createObjectURL(blob));
+    } catch {
+      setFormat(null);
+    }
   }, [code]);
 
-  // Текст сообщения
+  // Название, текст и формат файла приходят одним запросом
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    request(`${API}/text/${encodeURIComponent(code)}`)
+    request(`${API}/${encodeURIComponent(code)}`)
         .then((r) => {
           if (!alive) return;
+          if (r?.description) setDictTitle(r.description);
           const v = r?.text ?? '';
           setText(v);
           setInitial(v);
           setMissing(false);
           onLoaded?.(v);
           if (controlled) onChange(v);
+          if (withFile) showFile(r?.format);
         })
         .catch(() => {
           if (!alive) return;
@@ -128,29 +125,16 @@ export default function MessageEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
 
-  // Формат файла и сам файл
+  // Формат файла после загрузки или удаления файла
   const loadFile = useCallback(async () => {
     if (!withFile) return;
-    // Старую blob-ссылку освобождаем, иначе память течёт при переключениях.
-    setFileUrl((prev) => { if (prev) URL.revokeObjectURL(prev); return null; });
     try {
-      const r = await request(`${API}/format/${encodeURIComponent(code)}`);
-      const fmt = r?.format || null;
-      setFormat(fmt);
-      if (!fmt) return;
-
-      const path = PATH_BY_FORMAT[fmt.toLowerCase()] || 'image';
-      // Файл нельзя подставить прямо в src: браузер не отправит заголовки
-      // авторизации. Поэтому скачиваем и показываем через blob-ссылку.
-      const res = await request(`${API}/${path}/${encodeURIComponent(code)}`, { raw: true });
-      const blob = await res.blob();
-      setFileUrl(URL.createObjectURL(blob));
+      const r = await request(`${API}/${encodeURIComponent(code)}`);
+      await showFile(r?.format);
     } catch {
       setFormat(null);
     }
-  }, [code, withFile]);
-
-  useEffect(() => { loadFile(); }, [loadFile]);
+  }, [code, withFile, showFile]);
 
   // Освобождаем ссылку при уходе со страницы
   useEffect(() => () => { if (fileUrl) URL.revokeObjectURL(fileUrl); }, [fileUrl]);
