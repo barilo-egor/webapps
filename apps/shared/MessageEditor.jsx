@@ -17,9 +17,9 @@ import { request } from './request.js';
        onChange={(v) => set('BONUS_PROGRESS_TEXT', v)} />
 
    API (/api/message_image):
-     GET    /                      -> {success, data:[{name, description}]}  справочник
-     GET    /text/{КОД}            -> {success, data:"текст"}
-     GET    /format/{КОД}          -> {success, data:".mp4"} либо data:null
+     GET    /                      -> [{name, description}]  справочник
+     GET    /text/{КОД}            -> {text:"текст"}
+     GET    /format/{КОД}          -> {format:".mp4"} либо {format:null}
      GET    /image|animation|graphics|video/{КОД}  -> сам файл байтами
      PATCH  /{КОД}                 <- {text:"..."}   обновление текста (ответ 204)
      POST   /image/{КОД}           <- multipart, поле file
@@ -53,7 +53,7 @@ let dictPromise = null;
 function loadDictionary() {
   if (!dictPromise) {
     dictPromise = request(API)
-        .then((r) => (Array.isArray(r?.data) ? r.data : []))
+        .then((r) => (Array.isArray(r) ? r : []))
         .catch(() => []); // без справочника просто покажем код
   }
   return dictPromise;
@@ -109,7 +109,7 @@ export default function MessageEditor({
     request(`${API}/text/${encodeURIComponent(code)}`)
         .then((r) => {
           if (!alive) return;
-          const v = r?.data ?? '';
+          const v = r?.text ?? '';
           setText(v);
           setInitial(v);
           setMissing(false);
@@ -135,7 +135,7 @@ export default function MessageEditor({
     setFileUrl((prev) => { if (prev) URL.revokeObjectURL(prev); return null; });
     try {
       const r = await request(`${API}/format/${encodeURIComponent(code)}`);
-      const fmt = r?.data || null;
+      const fmt = r?.format || null;
       setFormat(fmt);
       if (!fmt) return;
 
