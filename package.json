@@ -41,7 +41,9 @@
     "dev:auto-withdrawal": "npm run dev -w @webapps/auto-withdrawal",
     "build:auto-withdrawal": "npm run build -w @webapps/auto-withdrawal",
     "dev:groups": "npm run dev -w @webapps/groups",
-    "build:groups": "npm run build -w @webapps/groups"
+    "build:groups": "npm run build -w @webapps/groups",
+    "dev:bot-messages": "npm run dev -w @webapps/bot-messages",
+    "build:bot-messages": "npm run build -w @webapps/bot-messages"
   },
 
   "devDependencies": {
