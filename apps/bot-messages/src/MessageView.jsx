@@ -31,6 +31,8 @@ export default function MessageView({ code, onBack, onError }) {
     };
   }, [code, onError]);
 
+  const custom = details ? details.text !== details.defaultText : false;
+
   if (!code) {
     return (
       <div className="card view view-empty">
@@ -54,8 +56,8 @@ export default function MessageView({ code, onBack, onError }) {
             <div className="view-meta">
               <span className="mono">{details.name}</span>
               <span className="badge">{details.sectionName}</span>
-              <span className={`badge ${details.custom ? 'badge-custom' : 'badge-default'}`}>
-                {details.custom ? 'Задан свой текст' : 'Текст по умолчанию'}
+              <span className={`badge ${custom ? 'badge-custom' : 'badge-default'}`}>
+                {custom ? 'Задан свой текст' : 'Текст по умолчанию'}
               </span>
             </div>
           </div>
@@ -68,7 +70,7 @@ export default function MessageView({ code, onBack, onError }) {
             <pre className="text readonly">{details.defaultText || 'Пусто'}</pre>
           </div>
 
-          {details.custom && (
+          {custom && (
             <div className="block">
               <div className="block-title">Текст бота</div>
               <pre className="text">{details.text}</pre>
