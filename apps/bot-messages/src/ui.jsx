@@ -18,3 +18,25 @@ export function useToast() {
 
   return { show, node };
 }
+
+export function ConfirmModal({ title, text, confirmText, busy, onCancel, onConfirm }) {
+  return (
+    <div className="overlay" onClick={() => !busy && onCancel()}>
+      <div className="modal" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <h2>{title}</h2>
+        </div>
+        <div className="modal-body">{text}</div>
+        <div className="modal-foot">
+          <button type="button" className="btn" onClick={onCancel} disabled={busy}>
+            Отмена
+          </button>
+          <button type="button" className="btn btn-primary" onClick={onConfirm} disabled={busy}>
+            {busy && <i className="fa-solid fa-spinner fa-spin" />}
+            {confirmText}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

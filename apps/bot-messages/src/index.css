@@ -298,11 +298,6 @@ body {
   color: var(--tg-hint);
 }
 
-.bm .back {
-  display: none;
-  align-self: flex-start;
-}
-
 .bm .view-head h2 {
   margin: 0 0 6px;
   font-size: 17px;
@@ -412,6 +407,115 @@ body {
   color: #fff;
 }
 
+.bm .header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.bm .menu-toggle {
+  display: none;
+}
+
+.bm .editor {
+  width: 100%;
+  min-height: 140px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--tg-border);
+  background: var(--tg-bg);
+  color: var(--tg-text);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.bm .editor:focus {
+  outline: none;
+  border-color: var(--tg-button);
+}
+
+.bm .editor.invalid {
+  border-color: var(--tg-danger);
+}
+
+.bm .editor-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.bm .counter {
+  color: var(--tg-hint);
+  font-size: 12.5px;
+}
+
+.bm .counter.over {
+  color: var(--tg-danger);
+  font-weight: 700;
+}
+
+.bm .field-error {
+  margin-top: 6px;
+  color: var(--tg-danger);
+  font-weight: 600;
+}
+
+.bm .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.bm .btn-primary {
+  background: var(--tg-button);
+  border-color: var(--tg-button);
+  color: var(--tg-button-text);
+}
+
+.bm .overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.bm .modal {
+  width: 100%;
+  max-width: 420px;
+  border-radius: var(--tg-radius);
+  border: 1px solid var(--tg-border);
+  background: var(--tg-secondary-bg);
+}
+
+.bm .modal-head {
+  padding: 16px 18px 0;
+}
+
+.bm .modal-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.bm .modal-body {
+  padding: 10px 18px 16px;
+  color: var(--tg-hint);
+}
+
+.bm .modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 18px 16px;
+}
+
 @media (max-width: 860px) {
   .bm {
     padding: 12px 10px 24px;
@@ -421,19 +525,20 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .bm .menu {
-    max-height: none;
-  }
-
-  .bm .layout.has-selection .menu {
-    display: none;
-  }
-
-  .bm .layout:not(.has-selection) .view {
-    display: none;
-  }
-
-  .bm .back {
+  .bm .menu-toggle {
     display: inline-flex;
+  }
+
+  .bm .menu {
+    display: none;
+    max-height: 60vh;
+  }
+
+  .bm .layout.menu-open .menu {
+    display: flex;
+  }
+
+  .bm .layout.menu-open .view-empty {
+    display: none;
   }
 }
