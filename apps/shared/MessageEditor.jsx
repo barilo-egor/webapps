@@ -20,13 +20,10 @@ import { request } from './request.js';
      GET    /                      -> [{name, description, section, sectionName, custom}]  справочник
      GET    /{КОД}                 -> {name, description, section, sectionName, defaultText,
                                        text, custom, format, placeholders}
-     GET    /image|animation|graphics|video/{КОД}  -> сам файл байтами
+     GET    /{КОД}/file            -> сам файл байтами, тип по расширению
      PATCH  /{КОД}                 <- {text:"..."}   обновление текста (ответ 204)
-     POST   /image/{КОД}           <- multipart, поле file
-     DELETE /image/{КОД}                            удаление файла
-
-   Загрузка и удаление файла идут через /image/ для ЛЮБОГО формата —
-   проверено вживую на mp4. Читается файл по адресу, зависящему от формата.
+     POST   /{КОД}/file            <- multipart, поле file
+     DELETE /{КОД}/file                              удаление файла
    ============================================================ */
 
 const API = '/api/message_image';
@@ -39,11 +36,6 @@ const ALLOWED = ['.jpg', '.jpeg', '.png', '.gif', '.mp4'];
    Проверяем на фронте, чтобы админ видел понятное сообщение, а не
    HTML-страницу ошибки от nginx. */
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
-
-// Формат файла -> часть адреса, по которой он отдаётся.
-const PATH_BY_FORMAT = {
-  '.jpg': 'image', '.jpeg': 'image', '.png': 'graphics', '.gif': 'animation', '.mp4': 'video',
-};
 
 const isVideo = (fmt) => fmt === '.mp4';
 
@@ -86,10 +78,9 @@ export default function MessageEditor({
     setFormat(fmt || null);
     if (!fmt) return;
     try {
-      const path = PATH_BY_FORMAT[fmt.toLowerCase()] || 'image';
       // Файл нельзя подставить прямо в src: браузер не отправит заголовки
       // авторизации. Поэтому скачиваем и показываем через blob-ссылку.
-      const res = await request(`${API}/${path}/${encodeURIComponent(code)}`, { raw: true });
+      const res = await request(`${API}/${encodeURIComponent(code)}/file`, { raw: true });
       const blob = await res.blob();
       setFileUrl(URL.createObjectURL(blob));
     } catch {
@@ -151,8 +142,6 @@ export default function MessageEditor({
     if (!dirty) { notify('Изменений нет', 'info'); return; }
     setSaving(true);
     try {
-      // Текст обновляется по /{КОД}, без /image/: адрес /image/{КОД} из
-      // коллекции для PATCH в rce не существует (проверено вживую, 204).
       await request(`${API}/${encodeURIComponent(code)}`, {
         method: 'PATCH',
         body: { text: current },
@@ -189,7 +178,7 @@ export default function MessageEditor({
     try {
       const fd = new FormData();
       fd.append('file', file);
-      await request(`${API}/image/${encodeURIComponent(code)}`, { method: 'POST', body: fd });
+      await request(`${API}/${encodeURIComponent(code)}/file`, { method: 'POST', body: fd });
       await loadFile();
       // «Сохранено», а не «обновлён»: файл уже на сервере, нажимать
       // «Сохранить» внизу не нужно (кнопка сохраняет только текст).
@@ -204,7 +193,7 @@ export default function MessageEditor({
   const removeFile = async () => {
     setFileBusy(true);
     try {
-      await request(`${API}/image/${encodeURIComponent(code)}`, { method: 'DELETE' });
+      await request(`${API}/${encodeURIComponent(code)}/file`, { method: 'DELETE' });
       await loadFile();
       notify('Файл удалён', 'success');
     } catch (err) {

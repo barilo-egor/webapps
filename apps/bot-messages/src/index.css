@@ -476,6 +476,23 @@ body {
   color: var(--tg-button-text);
 }
 
+.bm .file-preview {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--tg-border);
+  background: var(--tg-bg);
+}
+
+.bm .file-preview img,
+.bm .file-preview video {
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 8px;
+}
+
 .bm .overlay {
   position: fixed;
   inset: 0;

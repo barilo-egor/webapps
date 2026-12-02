@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api.js';
 import { countPlaceholders, validateText } from './placeholders.js';
 import { ConfirmModal } from './ui.jsx';
+
+const FORMATS = ['.jpg', '.jpeg', '.png', '.gif', '.mp4'];
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 export default function MessageView({ code, onNotify, onSaved, onDirtyChange }) {
   const [details, setDetails] = useState(null);
@@ -10,6 +13,11 @@ export default function MessageView({ code, onNotify, onSaved, onDirtyChange }) 
   const [busy, setBusy] = useState(false);
   const [showDefault, setShowDefault] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmDeleteFile, setConfirmDeleteFile] = useState(false);
+  const [fileUrl, setFileUrl] = useState(null);
+  const [fileBusy, setFileBusy] = useState(false);
+  const [fileError, setFileError] = useState('');
+  const inputRef = useRef(null);
 
   const apply = useCallback((result) => {
     setDetails(result);
@@ -19,6 +27,8 @@ export default function MessageView({ code, onNotify, onSaved, onDirtyChange }) 
   useEffect(() => {
     setShowDefault(false);
     setConfirmReset(false);
+    setConfirmDeleteFile(false);
+    setFileError('');
     if (!code) {
       setDetails(null);
       setDraft('');
@@ -42,6 +52,31 @@ export default function MessageView({ code, onNotify, onSaved, onDirtyChange }) 
       alive = false;
     };
   }, [code, apply, onNotify]);
+
+  const format = details ? details.format : null;
+
+  useEffect(() => {
+    if (!code || !format) {
+      setFileUrl(null);
+      return undefined;
+    }
+    let alive = true;
+    let url = null;
+    api
+      .fileBlob(code)
+      .then((blob) => {
+        if (!alive) return;
+        url = URL.createObjectURL(blob);
+        setFileUrl(url);
+      })
+      .catch(() => {
+        if (alive) setFileUrl(null);
+      });
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [code, format]);
 
   const dirty = details ? draft !== details.text : false;
 
@@ -73,6 +108,52 @@ export default function MessageView({ code, onNotify, onSaved, onDirtyChange }) 
       onNotify(err.message || 'Не удалось сохранить', 'error');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const refreshDetails = async () => {
+    const fresh = await api.details(code);
+    setDetails(fresh);
+  };
+
+  const pickFile = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setFileError('');
+    const dot = file.name.lastIndexOf('.');
+    const extension = dot < 0 ? '' : file.name.slice(dot).toLowerCase();
+    if (!FORMATS.includes(extension)) {
+      setFileError(`Допустимы только файлы ${FORMATS.join(', ')}.`);
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      setFileError('Файл больше 10 МБ.');
+      return;
+    }
+    setFileBusy(true);
+    try {
+      await api.uploadFile(code, file);
+      await refreshDetails();
+      onNotify('Файл сохранён', 'success');
+    } catch (err) {
+      setFileError(err.message || 'Не удалось загрузить файл');
+    } finally {
+      setFileBusy(false);
+    }
+  };
+
+  const removeFile = async () => {
+    setFileBusy(true);
+    try {
+      await api.deleteFile(code);
+      await refreshDetails();
+      setConfirmDeleteFile(false);
+      onNotify('Файл удалён', 'success');
+    } catch (err) {
+      onNotify(err.message || 'Не удалось удалить файл', 'error');
+    } finally {
+      setFileBusy(false);
     }
   };
 
@@ -183,9 +264,51 @@ export default function MessageView({ code, onNotify, onSaved, onDirtyChange }) 
 
           <div className="block">
             <div className="block-title">Файл</div>
-            <p className="hint">{details.format ? `Прикреплён файл ${details.format}` : 'Файл не прикреплён'}</p>
+            {details.format && fileUrl && (
+              <div className="file-preview">
+                {details.format === '.mp4' ? (
+                  <video src={fileUrl} controls playsInline />
+                ) : (
+                  <img src={fileUrl} alt="Файл сообщения" />
+                )}
+              </div>
+            )}
+            <p className="hint">
+              {details.format
+                ? `Прикреплён файл ${details.format}. Новый файл заменит его.`
+                : 'Файл не прикреплён. Допустимы .jpg, .jpeg, .png, .gif, .mp4 до 10 МБ.'}
+            </p>
+            <div className="actions">
+              <button type="button" className="btn" onClick={() => inputRef.current?.click()} disabled={fileBusy}>
+                {fileBusy && <i className="fa-solid fa-spinner fa-spin" />}
+                {details.format ? 'Заменить файл' : 'Добавить файл'}
+              </button>
+              {details.format && (
+                <button type="button" className="btn" onClick={() => setConfirmDeleteFile(true)} disabled={fileBusy}>
+                  Удалить файл
+                </button>
+              )}
+              <input
+                ref={inputRef}
+                type="file"
+                accept={FORMATS.join(',')}
+                hidden
+                onChange={pickFile}
+              />
+            </div>
+            {fileError && <div className="field-error">{fileError}</div>}
           </div>
         </>
+      )}
+      {confirmDeleteFile && (
+        <ConfirmModal
+          title="Удалить файл?"
+          text="Сообщение будет отправляться без файла."
+          confirmText="Удалить"
+          busy={fileBusy}
+          onCancel={() => setConfirmDeleteFile(false)}
+          onConfirm={removeFile}
+        />
       )}
       {confirmReset && (
         <ConfirmModal
