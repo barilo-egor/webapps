@@ -71,11 +71,11 @@ export default function MessageMenu({ items, selected, onSelect }) {
                     className={`menu-item${item.name === selected ? ' active' : ''}`}
                     onClick={() => onSelect(item.name)}
                   >
-                    <span className={`dot${item.custom ? ' on' : ''}`} title={item.custom ? 'Задан свой текст' : ''} />
                     <span className="menu-item-text">
                       <span className="menu-item-title">{item.description}</span>
                       <span className="menu-item-code mono">{item.name}</span>
                     </span>
+                    {!item.custom && <span className="tag">По умолчанию</span>}
                   </button>
                 ))}
             </section>

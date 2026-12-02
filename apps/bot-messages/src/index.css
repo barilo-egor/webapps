@@ -134,9 +134,12 @@ body {
 }
 
 .bm .menu {
+  position: sticky;
+  top: 12px;
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 100px);
+  height: calc(100vh - 24px);
+  height: calc(100dvh - 24px);
   overflow: hidden;
 }
 
@@ -242,16 +245,16 @@ body {
   background: color-mix(in srgb, var(--tg-button) 22%, transparent);
 }
 
-.bm .dot {
-  width: 8px;
-  height: 8px;
+.bm .tag {
   flex: none;
-  border-radius: 50%;
-  background: transparent;
-}
-
-.bm .dot.on {
-  background: var(--tg-success);
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--tg-border);
+  font-size: 11px;
+  color: var(--tg-hint);
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .bm .menu-item-text {
@@ -548,6 +551,8 @@ body {
 
   .bm .menu {
     display: none;
+    position: static;
+    height: auto;
     max-height: 60vh;
   }
 
